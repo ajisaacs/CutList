@@ -37,6 +37,12 @@ namespace CutList.Core.Nesting
         /// </summary>
         public PackingEngineInfo? FallbackEngine { get; set; }
 
+        /// <summary>
+        /// Bars <see cref="MultiBinPacker"/> moved onto a shorter configured stock length after
+        /// packing (same parts, same bar count, less material); 0 for a single-length engine result.
+        /// </summary>
+        public int DownsizedBars { get; set; }
+
         public void AddItemNotUsed(BinItem item)
         {
             _itemsNotUsed.Add(item);

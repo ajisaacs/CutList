@@ -124,6 +124,34 @@ public sealed class PackingEngineServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Leftover_bar_moves_to_shorter_custom_stock_and_is_classified_by_its_new_length()
+    {
+        // 20' catalog stock is preferred and unlimited; 10' custom stock is priority 2. The 30" part
+        // cannot share the 230" part's bar, so its own 20' bar is moved onto a 10' bar after packing.
+        List<JobPart> parts =
+        [
+            new JobPart { MaterialId = _seed.FlatBarMaterialId, Name = "Rail", LengthInches = 230m, Quantity = 1 },
+            new JobPart { MaterialId = _seed.FlatBarMaterialId, Name = "Clip", LengthInches = 30m, Quantity = 1 },
+        ];
+        List<JobStock> stock =
+        [
+            new JobStock { MaterialId = _seed.FlatBarMaterialId, StockItemId = _seed.FlatBarStockItemId, LengthInches = 240m, Quantity = -1, IsCustomLength = false, Priority = 1 },
+            new JobStock { MaterialId = _seed.FlatBarMaterialId, LengthInches = 120m, Quantity = -1, IsCustomLength = true, Priority = 2 },
+        ];
+
+        var result = await _packing.PackAsync(parts, 0.125m, stock, "firstfit");
+
+        var material = Assert.Single(result.MaterialResults);
+        Assert.Equal(1, material.PackResult.DownsizedBars);
+        Assert.Equal(new[] { 120d, 240d }, material.PackResult.Bins.Select(b => b.Length).Order());
+        Assert.Equal(240d, Assert.Single(material.InStockBins).Length);
+        Assert.Equal("Clip", Assert.Single(Assert.Single(material.ToBePurchasedBins).Items).Name);
+
+        var loaded = (await _packing.LoadSavedResultAsync(_packing.SerializeResult(result)))!;
+        Assert.Equal(new[] { 120d, 240d }, Assert.Single(loaded.MaterialResults).PackResult.Bins.Select(b => b.Length).Order());
+    }
+
+    [Fact]
     public async Task Result_saved_before_engine_selection_loads_as_first_fit()
     {
         var loaded = await _packing.LoadSavedResultAsync("""{"OptimizedAt":"2026-09-01T00:00:00Z","MaterialResults":[]}""");
