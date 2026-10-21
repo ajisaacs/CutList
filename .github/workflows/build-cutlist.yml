@@ -28,7 +28,13 @@ env:
   IMAGE: ghcr.io/ajisaacs/cutlist
 
 jobs:
+  # An image is published only from a commit whose full test suite passed.
+  test:
+    if: github.repository == 'ajisaacs/CutList' && github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/test.yml
+
   build-and-push:
+    needs: test
     if: github.repository == 'ajisaacs/CutList' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20

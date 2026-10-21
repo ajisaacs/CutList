@@ -48,6 +48,19 @@ class GhcrWorkflowTests(unittest.TestCase):
         self.assertLess(source.index('docker logout ghcr.io'), source.index('docker pull "$IMAGE:$GITHUB_SHA"'))
         self.assertIn('docker pull "$IMAGE:latest"', source)
 
+    def test_publishing_waits_for_the_full_test_suite(self) -> None:
+        source = WORKFLOW.read_text()
+        self.assertIn("uses: ./.github/workflows/test.yml", source)
+        self.assertIn("needs: test", source)
+        self.assertLess(source.index("uses: ./.github/workflows/test.yml"), source.index("build-and-push:"))
+
+        tests = (REPO_ROOT / ".github/workflows/test.yml").read_text()
+        self.assertIn("workflow_call:", tests)
+        self.assertIn("pull_request:", tests)
+        self.assertIn("dotnet test CutList.Core.Tests/CutList.Core.Tests.csproj", tests)
+        self.assertIn("dotnet test CutList.Web.Tests/CutList.Web.Tests.csproj", tests)
+        self.assertIn("python3 -B -m unittest discover -s tests", tests)
+
     def test_local_credentials_and_build_outputs_are_not_in_docker_context(self) -> None:
         patterns = set((REPO_ROOT / ".dockerignore").read_text().splitlines())
         self.assertTrue({".git", ".hermes", ".env", ".env.*", "**/bin", "**/obj"} <= patterns)

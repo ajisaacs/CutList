@@ -10,6 +10,7 @@ This file provides shared guidance to coding agents working in this repository.
 - Gitea `aj/CutList` is a read-only hourly pull mirror of GitHub, for code and tags only. Do not push to Gitea or treat it as the issue/PR/release tracker.
 - The original Gitea repository is retained, archived, as `aj/CutList-before-github-primary`; do not delete it.
 - GitHub Actions `.github/workflows/build-cutlist.yml` publishes public `ghcr.io/ajisaacs/cutlist` images (`latest` and full commit-SHA tags) for relevant `master` pushes or a manual run on `master`. Anyone can pull the images without credentials. Publishing does not redeploy the application.
+- GitHub Actions `.github/workflows/test.yml` runs the Core, Web (Testcontainers SQL Server) and Python tests on every push and pull request; `build-cutlist.yml` calls it and publishes only after it passes.
 - The legacy `.gitea/workflows/build-cutlist.yml` is retained as a historical reference and does not run on the backup mirror.
 - See `docs/repository-workflow.md` for clone setup, backup boundaries, container publishing/pull requirements, and the explicit fresh-SQL migration/catalog import sequence. The app does not apply migrations or import O'Neal data at startup; idempotent SQL scripts require UTF-8 BOM removal when piped to `sqlcmd`.
 
