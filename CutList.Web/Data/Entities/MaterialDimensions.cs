@@ -12,6 +12,13 @@ public abstract class MaterialDimensions
     public Material Material { get; set; } = null!;
 
     /// <summary>
+    /// Rounds to the four decimals the database keeps, so names are made from the stored measurement.
+    /// </summary>
+    protected static decimal Stored(decimal value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);
+
+    protected static decimal? Stored(decimal? value) => value.HasValue ? Stored(value.Value) : null;
+
+    /// <summary>
     /// Generates a display string for the size based on the dimensions.
     /// </summary>
     public abstract string GenerateSizeString();
@@ -27,7 +34,7 @@ public abstract class MaterialDimensions
 /// </summary>
 public class RoundBarDimensions : MaterialDimensions
 {
-    public decimal Diameter { get; set; }
+    public decimal Diameter { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         FormatDimension(Diameter);
@@ -43,8 +50,8 @@ public class RoundBarDimensions : MaterialDimensions
 /// </summary>
 public class RoundTubeDimensions : MaterialDimensions
 {
-    public decimal OuterDiameter { get; set; }
-    public decimal Wall { get; set; }
+    public decimal OuterDiameter { get; set => field = Stored(value); }
+    public decimal Wall { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(OuterDiameter)} OD x {FormatHelper.FormatExactOrFractionInches(Wall)} wall";
@@ -60,8 +67,8 @@ public class RoundTubeDimensions : MaterialDimensions
 /// </summary>
 public class FlatBarDimensions : MaterialDimensions
 {
-    public decimal Width { get; set; }
-    public decimal Thickness { get; set; }
+    public decimal Width { get; set => field = Stored(value); }
+    public decimal Thickness { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(Width)} x {FormatDimension(Thickness)}";
@@ -77,7 +84,7 @@ public class FlatBarDimensions : MaterialDimensions
 /// </summary>
 public class SquareBarDimensions : MaterialDimensions
 {
-    public decimal Size { get; set; }
+    public decimal Size { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         FormatDimension(Size);
@@ -93,8 +100,8 @@ public class SquareBarDimensions : MaterialDimensions
 /// </summary>
 public class SquareTubeDimensions : MaterialDimensions
 {
-    public decimal Size { get; set; }
-    public decimal Wall { get; set; }
+    public decimal Size { get; set => field = Stored(value); }
+    public decimal Wall { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(Size)} x {FormatHelper.FormatExactOrFractionInches(Wall)} wall";
@@ -110,9 +117,9 @@ public class SquareTubeDimensions : MaterialDimensions
 /// </summary>
 public class RectangularTubeDimensions : MaterialDimensions
 {
-    public decimal Width { get; set; }
-    public decimal Height { get; set; }
-    public decimal Wall { get; set; }
+    public decimal Width { get; set => field = Stored(value); }
+    public decimal Height { get; set => field = Stored(value); }
+    public decimal Wall { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(Width)} x {FormatDimension(Height)} x {FormatHelper.FormatExactOrFractionInches(Wall)} wall";
@@ -128,9 +135,9 @@ public class RectangularTubeDimensions : MaterialDimensions
 /// </summary>
 public class AngleDimensions : MaterialDimensions
 {
-    public decimal Leg1 { get; set; }
-    public decimal Leg2 { get; set; }
-    public decimal Thickness { get; set; }
+    public decimal Leg1 { get; set => field = Stored(value); }
+    public decimal Leg2 { get; set => field = Stored(value); }
+    public decimal Thickness { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(Leg1)} x {FormatDimension(Leg2)} x {FormatDimension(Thickness)}";
@@ -146,9 +153,9 @@ public class AngleDimensions : MaterialDimensions
 /// </summary>
 public class ChannelDimensions : MaterialDimensions
 {
-    public decimal Height { get; set; }
-    public decimal Flange { get; set; }
-    public decimal Web { get; set; }
+    public decimal Height { get; set => field = Stored(value); }
+    public decimal Flange { get; set => field = Stored(value); }
+    public decimal Web { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"{FormatDimension(Height)} x {FormatDimension(Flange)} x {FormatDimension(Web)}";
@@ -164,8 +171,8 @@ public class ChannelDimensions : MaterialDimensions
 /// </summary>
 public class IBeamDimensions : MaterialDimensions
 {
-    public decimal Height { get; set; }
-    public decimal WeightPerFoot { get; set; }
+    public decimal Height { get; set => field = Stored(value); }
+    public decimal WeightPerFoot { get; set => field = Stored(value); }
 
     public override string GenerateSizeString() =>
         $"W{Height:0.##} x {WeightPerFoot:0.##}";
@@ -178,8 +185,8 @@ public class IBeamDimensions : MaterialDimensions
 /// </summary>
 public class PipeDimensions : MaterialDimensions
 {
-    public decimal NominalSize { get; set; }
-    public decimal? Wall { get; set; }
+    public decimal NominalSize { get; set => field = Stored(value); }
+    public decimal? Wall { get; set => field = Stored(value); }
     public string? Schedule { get; set; }
 
     public override string GenerateSizeString() =>

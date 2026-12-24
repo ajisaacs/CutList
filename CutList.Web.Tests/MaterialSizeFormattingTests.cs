@@ -21,8 +21,9 @@ public sealed class MaterialSizeFormattingTests
             ("0.1196", "0.1196\""),
             ("0.0625", "1/16\""),
             ("0.125", "1/8\""),
-            ("0.0598123456789", "0.0598123456789\""),
-            ("0.0625000000000000000000000001", "0.0625000000000000000000000001\"")
+            // Digits past the four stored decimals never reach the name
+            ("0.0598123456789", "0.0598\""),
+            ("0.0625000000000000000000000001", "1/16\"")
         };
         foreach (var shape in new[] { MaterialShape.RoundTube, MaterialShape.SquareTube, MaterialShape.RectangularTube })
         foreach (var (wall, expected) in walls)
@@ -31,7 +32,7 @@ public sealed class MaterialSizeFormattingTests
 
     [Theory]
     [MemberData(nameof(TubeWalls))]
-    public void Tube_size_preserves_exact_wall_thickness_but_rounds_overall_dimensions(
+    public void Tube_size_preserves_the_stored_wall_thickness_but_rounds_overall_dimensions(
         MaterialShape shape, string wallText, string expectedWall)
     {
         var wall = decimal.Parse(wallText, CultureInfo.InvariantCulture);

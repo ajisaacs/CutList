@@ -91,6 +91,22 @@ public sealed class MaterialTypeIdentityTests(SqlServerFixture db) : IAsyncLifet
     }
 
     [Fact]
+    public async Task A_generated_size_matches_the_stored_measurement()
+    {
+        using var response = await client.PostAsJsonAsync("/api/materials", new
+        {
+            shape = "RectangularTube", type = "Steel",
+            dimensions = new Dictionary<string, decimal> { ["Width"] = 3.125m, ["Height"] = 1.875m, ["Wall"] = 0.083051m }
+        });
+        var created = (await response.Content.ReadFromJsonAsync<MaterialDto>())!;
+        var stored = (await client.GetFromJsonAsync<MaterialDto>($"/api/materials/{created.Id}"))!;
+
+        Assert.Equal("3-1/8\" x 1-7/8\" x 0.0831\" wall", stored.Size);
+        Assert.Equal(0.0831m, stored.Dimensions!.Values["Wall"]);
+        Assert.Equal((stored.Size, 0.0831m), (created.Size, created.Dimensions!.Values["Wall"]));
+    }
+
+    [Fact]
     public async Task An_explicit_size_is_the_one_checked_for_duplicates()
     {
         Task<HttpResponseMessage> Add() => client.PostAsJsonAsync("/api/materials", new

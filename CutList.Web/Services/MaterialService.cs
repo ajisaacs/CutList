@@ -60,15 +60,10 @@ public class MaterialService
         // Set sort order from primary dimension
         material.SortOrder = dimensions.GetSortOrder();
 
+        // One save, so a material is never left without its dimensions
+        material.Dimensions = dimensions;
         context.Materials.Add(material);
         await context.SaveChangesAsync();
-
-        // Link dimensions to the created material
-        dimensions.MaterialId = material.Id;
-        context.MaterialDimensions.Add(dimensions);
-        await context.SaveChangesAsync();
-
-        material.Dimensions = dimensions;
         return material;
     }
 
