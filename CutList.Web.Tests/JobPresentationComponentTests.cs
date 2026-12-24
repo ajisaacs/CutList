@@ -525,7 +525,7 @@ public sealed class JobPresentationComponentTests : IAsyncLifetime
         await using var context = await _db.CreateContextAsync();
         var duplicate = new Material
         {
-            Shape = MaterialShape.FlatBar, Type = MaterialType.Aluminum, Grade = "6061",
+            Shape = MaterialShape.FlatBar, Type = MaterialType.Steel, Grade = "1018",
             Size = "1/4 x 2", SortOrder = 2000
         };
         context.Materials.Add(duplicate);

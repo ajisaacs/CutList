@@ -34,5 +34,10 @@ public class Material
     /// </summary>
     public MaterialDimensions? Dimensions { get; set; }
 
-    public string DisplayName => $"{Shape.GetDisplayName()} - {Size}";
+    /// <summary>
+    /// The size, naming the metal unless it is steel, so the same size in two metals can be told apart.
+    /// </summary>
+    public string SizeLabel => Type == MaterialType.Steel ? Size : $"{Size} ({Type})";
+
+    public string DisplayName => $"{Shape.GetDisplayName()} - {SizeLabel}";
 }

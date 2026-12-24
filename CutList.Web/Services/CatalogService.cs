@@ -283,13 +283,12 @@ public class CatalogService
             }
 
             var existing = existingMaterials.FirstOrDefault(
-                m => m.Shape == shape && m.Size.Equals(dto.Size, StringComparison.OrdinalIgnoreCase));
+                m => m.Shape == shape && m.Type == type && m.Size.Equals(dto.Size, StringComparison.OrdinalIgnoreCase));
 
             Material material;
 
             if (existing != null)
             {
-                existing.Type = type;
                 existing.Grade = dto.Grade ?? existing.Grade;
                 existing.Description = dto.Description ?? existing.Description;
                 existing.IsActive = true;

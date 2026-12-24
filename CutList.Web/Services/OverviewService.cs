@@ -33,12 +33,13 @@ public class OverviewService
 
         var frequentStock = await context.JobStocks
             .AsNoTracking()
-            .GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Size })
+            .GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Type, s.Material.Size })
             .Select(g => new
             {
                 g.Key.MaterialId,
                 g.Key.LengthInches,
                 g.Key.Shape,
+                g.Key.Type,
                 g.Key.Size,
                 JobCount = g.Select(s => s.JobId).Distinct().Count()
             })
@@ -62,7 +63,7 @@ public class OverviewService
             recentJobs,
             frequentStock.Select(s => new FrequentStockOverview(
                 s.MaterialId,
-                $"{s.Shape.GetDisplayName()} - {s.Size}",
+                new Material { Shape = s.Shape, Type = s.Type, Size = s.Size }.DisplayName,
                 s.LengthInches,
                 s.JobCount)).ToList());
     }

@@ -289,7 +289,8 @@ public class InventoryTools
                 // Race condition - material was created between check and create, re-fetch
                 materials = await _api.GetMaterialsAsync(shape);
                 material = materials.FirstOrDefault(m =>
-                    m.Size.Equals(size, StringComparison.OrdinalIgnoreCase));
+                    m.Size.Equals(size, StringComparison.OrdinalIgnoreCase) &&
+                    m.Type.Equals(type, StringComparison.OrdinalIgnoreCase));
             }
             catch (HttpRequestException ex)
             {
@@ -341,7 +342,7 @@ public class InventoryTools
         {
             Success = true,
             MaterialId = material.Id,
-            MaterialName = $"{material.Shape} - {material.Size}",
+            MaterialName = DisplayName(material),
             MaterialCreated = materialCreated,
             StockItemId = stockItem.Id,
             StockItemCreated = stockItemCreated,
@@ -353,6 +354,12 @@ public class InventoryTools
 
     #region Helpers
 
+    // Matches Material.DisplayName in CutList.Web: the metal is named unless it is steel.
+    private static string DisplayName(ApiMaterialDto m) =>
+        m.Type.Equals("Steel", StringComparison.OrdinalIgnoreCase)
+            ? $"{m.Shape} - {m.Size}"
+            : $"{m.Shape} - {m.Size} ({m.Type})";
+
     private static MaterialDto MapMaterial(ApiMaterialDto m)
     {
         var dto = new MaterialDto
@@ -361,7 +368,7 @@ public class InventoryTools
             Shape = m.Shape,
             Size = m.Size,
             Description = m.Description,
-            DisplayName = $"{m.Shape} - {m.Size}",
+            DisplayName = DisplayName(m),
             IsActive = m.IsActive,
         };
 

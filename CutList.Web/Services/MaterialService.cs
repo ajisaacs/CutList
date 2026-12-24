@@ -141,10 +141,13 @@ public class MaterialService
         }
     }
 
-    public async Task<bool> ExistsAsync(MaterialShape shape, string size, int? excludeId = null)
+    /// <summary>
+    /// True when an active material has this shape, metal and size. The same size in another metal is a different material.
+    /// </summary>
+    public async Task<bool> ExistsAsync(MaterialShape shape, MaterialType type, string size, int? excludeId = null)
     {
         await using var context = _factory.CreateDbContext();
-        var query = context.Materials.Where(m => m.Shape == shape && m.Size == size && m.IsActive);
+        var query = context.Materials.Where(m => m.Shape == shape && m.Type == type && m.Size == size && m.IsActive);
         if (excludeId.HasValue)
         {
             query = query.Where(m => m.Id != excludeId.Value);

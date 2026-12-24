@@ -92,11 +92,13 @@ public class MaterialsController : ControllerBase
             var dimensions = MaterialService.CreateDimensionsForShape(parsedShape.Value);
             ApplyDimensionValues(dimensions, dto.Dimensions);
 
-            // Check for duplicates using generated size
-            var generatedSize = dimensions.GenerateSizeString();
-            var exists = await _materialService.ExistsAsync(parsedShape.Value, generatedSize);
+            // An explicit size is kept as given; otherwise the dimensions name the material
+            if (string.IsNullOrWhiteSpace(material.Size))
+                material.Size = dimensions.GenerateSizeString();
+
+            var exists = await _materialService.ExistsAsync(material.Shape, material.Type, material.Size);
             if (exists)
-                return Conflict($"Material '{parsedShape.Value.GetDisplayName()} - {generatedSize}' already exists");
+                return Conflict($"Material '{material.DisplayName}' already exists");
 
             var created = await _materialService.CreateWithDimensionsAsync(material, dimensions);
             return CreatedAtAction(nameof(GetMaterial), new { id = created.Id }, MapToDto(created));
@@ -106,9 +108,9 @@ public class MaterialsController : ControllerBase
             if (string.IsNullOrWhiteSpace(material.Size))
                 return BadRequest("Size is required when dimensions are not provided");
 
-            var exists = await _materialService.ExistsAsync(parsedShape.Value, material.Size);
+            var exists = await _materialService.ExistsAsync(material.Shape, material.Type, material.Size);
             if (exists)
-                return Conflict($"Material '{parsedShape.Value.GetDisplayName()} - {material.Size}' already exists");
+                return Conflict($"Material '{material.DisplayName}' already exists");
 
             var created = await _materialService.CreateAsync(material);
             return CreatedAtAction(nameof(GetMaterial), new { id = created.Id }, MapToDto(created));
@@ -152,13 +154,6 @@ public class MaterialsController : ControllerBase
                 continue;
             }
 
-            var exists = await _materialService.ExistsAsync(parsedShape.Value, size);
-            if (exists)
-            {
-                skipped++;
-                continue;
-            }
-
             MaterialType materialType = MaterialType.Steel;
             if (!string.IsNullOrWhiteSpace(dto.Type))
             {
@@ -167,6 +162,13 @@ public class MaterialsController : ControllerBase
                     errors.Add($"Unknown material type: {dto.Type}");
                     continue;
                 }
+            }
+
+            var exists = await _materialService.ExistsAsync(parsedShape.Value, materialType, size);
+            if (exists)
+            {
+                skipped++;
+                continue;
             }
 
             var material = new Material

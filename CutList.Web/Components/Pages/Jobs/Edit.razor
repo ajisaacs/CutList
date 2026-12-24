@@ -156,7 +156,7 @@ else
                                 <option value="0">-- Select --</option>
                                 @foreach (var material in FilteredMaterials)
                                 {
-                                    <option value="@material.Id">@material.Size</option>
+                                    <option value="@material.Id">@material.SizeLabel</option>
                                 }
                             </select>
                         </div>
@@ -362,7 +362,7 @@ else
                                     <option value="0">-- Select --</option>
                                     @foreach (var material in materials.Where(m => stockSelectedShape.HasValue && m.Shape == stockSelectedShape.Value).OrderBy(m => m.SortOrder).ThenBy(m => m.Size))
                                     {
-                                        <option value="@material.Id">@material.Size</option>
+                                        <option value="@material.Id">@material.SizeLabel</option>
                                     }
                                 </select>
                             </div>
@@ -413,7 +413,7 @@ else
                                     <option value="0">-- Select --</option>
                                     @foreach (var material in materials.Where(m => stockSelectedShape.HasValue && m.Shape == stockSelectedShape.Value).OrderBy(m => m.SortOrder).ThenBy(m => m.Size))
                                     {
-                                        <option value="@material.Id">@material.Size</option>
+                                        <option value="@material.Id">@material.SizeLabel</option>
                                     }
                                 </select>
                             </div>

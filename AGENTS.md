@@ -140,7 +140,8 @@ Stdio-transport MCP server (`ModelContextProtocol` SDK) exposing CutList.Web's R
 - `Shape` (MaterialShape enum): Round Bar, Round Tube, Flat Bar, Square Bar, Square Tube, Rectangular Tube, Angle, Channel, I-Beam, Pipe
 - `Type` (MaterialType enum): Steel, Aluminum, Stainless, Brass, Copper
 - `Grade` (string?), `Size` (string), `Description` (string?), `IsActive` (bool), `SortOrder` (int)
-- **DisplayName**: "{Shape} - {Size}"
+- **DisplayName**: "{Shape} - {Size}", with the metal added unless it is steel: "Angle - 2\" x 2\" x 1/8\" (Aluminum)". `SizeLabel` is the size part, used by the job pickers.
+- **Identity**: imports and duplicate checks match shape + type + size, so one size in two metals is two materials. Structural channels are named by depth and weight ("C6 x 8.2 lb/ft") while their dimensions hold the real flange and web.
 - **Relationships**: `Dimensions` (1:1 MaterialDimensions), `StockItems` (1:many), `JobParts` (1:many)
 
 ### MaterialDimensions (TPC Inheritance)

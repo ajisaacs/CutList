@@ -20,7 +20,7 @@ class OverviewDashboardTests(unittest.TestCase):
         self.assertIn("context.Jobs", source)
         self.assertIn("context.JobStocks", source)
         self.assertIn("OrderByDescending(j => j.CreatedAt)", source)
-        self.assertIn("GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Size })", source)
+        self.assertIn("GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Type, s.Material.Size })", source)
 
     def test_overview_renders_recent_jobs_and_frequently_specified_stock(self) -> None:
         markup = HOME_PAGE.read_text()
@@ -34,7 +34,7 @@ class OverviewDashboardTests(unittest.TestCase):
     def test_overview_groups_stock_by_scalar_material_fields(self) -> None:
         source = OVERVIEW_SERVICE.read_text()
         self.assertIn(
-            "GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Size })",
+            "GroupBy(s => new { s.MaterialId, s.LengthInches, s.Material.Shape, s.Material.Type, s.Material.Size })",
             source,
         )
         self.assertNotIn("Material = g.Select(s => s.Material).First()", source)
