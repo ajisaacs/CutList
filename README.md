@@ -12,6 +12,7 @@ CutList optimizes one-dimensional material cutting to reduce waste when turning 
 - Enter lengths in feet, inches, and fractions, such as `12'`, `6"`, or `12 1/2"`.
 - Review stock utilization, waste, unplaced parts, and required material; print cut-list reports.
 - Save optimization results, duplicate jobs, and lock ordered plans so they cannot be changed through the web UI, REST API, or MCP until explicitly unlocked.
+- Save a drawing's cuts as a reusable set, typed in or imported from an Excel BOM and reviewed before saving.
 - Integrate through a REST API or stdio MCP tools.
 
 Stock catalog entries describe available cutting lengths, not counted on-hand inventory. Each job must explicitly specify the stock it may use. CutList is a **1D cutting optimizer**, not a sheet-metal or other 2D nesting tool.

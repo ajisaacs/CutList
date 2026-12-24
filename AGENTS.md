@@ -99,7 +99,7 @@ CutList.Mcp is an stdio MCP server, not a hosted service. It talks to CutList.We
 
 **Database**: SQL Server via Entity Framework Core (connection string: `DefaultConnection`)
 
-**Service Registration** (Program.cs): All services registered as Scoped — MaterialService, StockItemService, JobService, CutListPackingService, CatalogService. `IDbContextFactory<ApplicationDbContext>` is used (not a scoped `DbContext` directly) for Blazor Server circuit safety. `IPackingEngineCatalog` is a singleton built from `BuiltInPackingEngines.All` with the default from `Packing:DefaultEngine` (appsettings, `boundedlastbar`); an unknown configured id fails startup.
+**Service Registration** (Program.cs): All services registered as Scoped — MaterialService, StockItemService, JobService, PartSetService, BomImportService, CutListPackingService, CatalogService. `IDbContextFactory<ApplicationDbContext>` is used (not a scoped `DbContext` directly) for Blazor Server circuit safety. `IPackingEngineCatalog` is a singleton built from `BuiltInPackingEngines.All` with the default from `Packing:DefaultEngine` (appsettings, `boundedlastbar`); an unknown configured id fails startup.
 
 **REST API** (`Controllers/`): `JobsController`, `MaterialsController`, `StockItemsController`, `CuttingToolsController`, `PackingController`, `CatalogController` — Swagger/OpenAPI enabled in Development. This API is the integration surface `CutList.Mcp` calls into; the Blazor UI talks to the services directly and does not go through it. Packing engines: `GET /api/packing/engines` lists `{id, name, description, isDefault}`; `POST /api/jobs/{id}/pack` accepts an optional `Engine`; `POST /api/packing/optimize` accepts `Engine` (legacy alias `Strategy`). Both responses report the engine used, and an unknown id returns 400 listing the valid ids.
 
@@ -185,6 +185,9 @@ Abstract base with TPC (Table Per Concrete type) mapping — each shape gets its
 - Retains legacy source partitions `InStockBins` (catalog-sourced job stock) and `ToBePurchasedBins` (custom-source stock) for saved/API compatibility. These are not true inventory/purchasing decisions. Both are already represented in canonical `PackResult.Bins`; the UI must not double-count them.
 - `GetSummary(result)` — calculates total bins, pieces, waste, efficiency %
 - `SerializeResult(result)` / `LoadSavedResult(json)` — JSON round-trip via DTO layer (`SavedOptimizationResult` etc.)
+
+### BomImportService
+- `PreviewAsync(fileName, bytes)` reads an `.xlsx` BOM into reviewable cut rows; it never writes. Anything not plainly written is left for the operator, never guessed. Rules: `docs/repository-workflow.md`, "Excel BOM import"
 
 ### CatalogService
 - `ExportAsync()` — dumps cutting tools and materials (with dimensions + stock items) into a shape-grouped `CatalogData` DTO for bulk export/import tooling

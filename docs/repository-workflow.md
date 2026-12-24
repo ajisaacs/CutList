@@ -147,7 +147,19 @@ The stdio MCP server now exposes `list_part_sets`, `get_part_set`, `create_part_
 
 All new tools return `success: false` on HTTP failures. Validation explanations (400), missing/ownership mismatch (404), and existing `job_locked`/`job_changed` conflict details (409) remain visible. No lock/unlock tool, automatic retry or partial expansion. Empty drafts follow REST semantics and cannot be added to jobs. SQL-backed MCP tests exercise the real client/tools against the disposable WebApplicationFactory database, including review refusal, invalid precision/materials/quantities, overflow, lock conflicts, ownership, snapshots and readback.
 
-**No-parser boundary:** this feature has no Excel BOM parser, spreadsheet upload, import preview, file-reader tool or automatic material inference. Source item/file fields are operator-supplied provenance text only; they do not open or parse a file. Reviewed values are entered via MCP (or the existing manual UI/REST workflow). This checkpoint changes no schema and authorizes no production database access, deployment or push.
+**MCP has no spreadsheet tool:** source item/file fields are operator-supplied text and never open a file. Spreadsheets go through the web page or REST preview below.
+
+## Excel BOM import
+
+**Drawing Sets > Import from Excel** (`/part-sets/import`) reads a SolidWorks-style BOM into rows for review and saves nothing until the operator presses Save. `POST /api/part-sets/import-preview` (multipart field `file`) returns the same rows; create the reviewed set with the ordinary `POST /api/part-sets`. The code is in `CutList.Web/Services/BomImport/`.
+
+- **File:** `.xlsx` only, up to 5 MB, 5,000 rows a sheet and 100 MB expanded. Formulas and links are never followed; only stored values are read. The heading row must be in the first 10 rows and have `Qty` and `Description`; `Item #`, `File Name`, `Part` and `Material` are optional. `Total Qty` is ignored, because set quantities are per assembly.
+- **Length:** read from `... 49 3/4" LG`/`LONG`, `137 11/16" OF ...` or `CUT TO 115"`. An unresolved SolidWorks link, two different lengths or no length is left blank with the reason.
+- **Material:** preselected only when exactly one active catalog material has the same shape, metal and size (gauges converted to inches). A metal that is not written, or that disagrees with the `Material` column, gives a suggestion to confirm. Cold-rolled bar never matches, because the catalog cannot mark it. SolidWorks' `Sheet (SS)` suffix does not mean stainless.
+- **Quantity:** must be a whole number above zero; anything else is left blank rather than rounded or defaulted.
+- **Review:** recognized cuts start selected, and an incomplete one blocks Save until it is filled in or unticked, so none is dropped unnoticed. Other rows (laser parts, hardware) are hidden but can be shown and included. An existing drawing number and revision is refused, never replaced.
+
+Never commit a shop BOM. Tests build made-up workbooks with `BomWorkbook`. When a new wording is misread, add it to `CutDescriptionTests` with made-up values.
 
 ## Time zone
 

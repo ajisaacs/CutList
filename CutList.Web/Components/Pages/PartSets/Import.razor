@@ -1,0 +1,193 @@
+@page "/part-sets/import"
+@inject PartSetService PartSetService
+@inject MaterialService MaterialService
+@inject BomImportService BomImportService
+@inject NavigationManager Navigation
+
+<PageTitle>Import Drawing Set</PageTitle>
+<h1>Import Drawing Set from Excel</h1>
+<a href="part-sets" class="btn btn-outline-secondary mb-3">Back to Drawing Sets</a>
+<p class="text-muted">Choose a drawing's BOM (.xlsx). The saw cuts are listed for you to check; nothing is saved until you press Save.</p>
+<div class="mb-3">
+    <label for="bom-file" class="form-label">BOM spreadsheet</label>
+    <InputFile id="bom-file" class="form-control" accept=".xlsx" OnChange="ReadFile" disabled="@busy" />
+</div>
+@if (error != null) { <div class="alert alert-danger" role="alert">@error</div> }
+@if (preview != null)
+{
+    @if (preview.Sheets.Count > 1)
+    {
+        <div class="mb-3">
+            <label for="bom-sheet" class="form-label">Worksheet</label>
+            <select id="bom-sheet" class="form-select" value="@sheetIndex" @onchange="ChangeSheet">
+                @for (var i = 0; i < preview.Sheets.Count; i++) { <option value="@i">@preview.Sheets[i].Name</option> }
+            </select>
+        </div>
+    }
+    @if (Sheet.Problem != null)
+    {
+        <div class="alert alert-warning">@Sheet.Problem</div>
+    }
+    else
+    {
+        <fieldset disabled="@busy">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label for="drawing-number" class="form-label">Drawing number</label><input id="drawing-number" class="form-control" maxlength="100" @bind="drawingNumber" /></div>
+                <div class="col-md-2"><label for="set-revision" class="form-label">Revision (optional)</label><input id="set-revision" class="form-control" maxlength="50" @bind="revision" /></div>
+                <div class="col-md-6"><label for="set-name" class="form-label">Display name</label><input id="set-name" class="form-control" maxlength="100" @bind="displayName" /></div>
+            </div>
+            <p class="text-muted">Quantities must be for one assembly. If this BOM already covers several, correct them here.</p>
+            <div id="import-summary" class="alert @(Unfinished > 0 ? "alert-warning" : "alert-info")" role="status">
+                @(rows.Count == OtherRows ? "No saw cuts were found in this sheet." : $"{Included.Count} of {rows.Count - OtherRows} saw cuts selected.")
+                @if (Unfinished > 0) { <strong>@Unfinished still @(Unfinished == 1 ? "needs" : "need") attention: fill in what is missing, or untick the row to leave it out.</strong> }
+            </div>
+            <div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+                @if (OtherRows > 0) { <label><input id="show-other-rows" type="checkbox" @bind="showOtherRows" /> Show the @OtherRows @(OtherRows == 1 ? "row that is not a saw cut" : "rows that are not saw cuts")</label> }
+                <label><input id="show-all-shapes" type="checkbox" @bind="showAllShapes" /> List every material shape</label>
+                <span>Size missing? <a href="materials/new" target="_blank" rel="noopener">Add the material</a>, then
+                    <button id="reload-materials" type="button" class="btn btn-link p-0 align-baseline" @onclick="ReloadMaterials">reload the list</button>.</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Use</th><th>Item</th><th>Description in the BOM</th><th>Cut name</th><th>Catalog material</th><th>Length</th><th>Per-set qty</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in rows.Where(r => showOtherRows || r.Source.Status != BomRowStatus.NotACut || r.Include))
+                        {
+                            <tr @key="row" data-row="@row.Source.RowNumber" class="@(row.Include && !row.IsComplete ? "table-warning" : row.Include ? "" : "text-muted")">
+                                <td><input type="checkbox" class="row-include" aria-label="Use row @row.Source.RowNumber" @bind="row.Include" /></td>
+                                <td>@row.Source.SourceItem</td>
+                                <td>
+                                    @row.Source.Description
+                                    @if (row.Include && !row.IsComplete && row.Source.Note != null) { <div class="small fw-bold text-danger row-note">@row.Source.Note</div> }
+                                </td>
+                                <td><input aria-label="Cut name" class="form-control member-name" maxlength="100" @bind="row.Name" /></td>
+                                <td>
+                                    <select aria-label="Catalog material" class="form-select member-material" @bind="row.MaterialId">
+                                        <option value="0">Select material</option>
+                                        @foreach (var material in MaterialsFor(row)) { <option value="@material.Id">@material.DisplayName</option> }
+                                    </select>
+                                    @if (row.MaterialId == 0 && Suggestion(row) is { } suggested)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary mt-1 use-suggestion" @onclick="() => row.MaterialId = suggested.Id">Use @suggested.DisplayName</button>
+                                    }
+                                    @if (row.MaterialId != 0 && SameStockWithoutMaterial(row) is { Count: > 0 } same)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-primary mt-1 use-for-same" @onclick="() => CopyMaterial(row, same)">Use for @same.Count more like this</button>
+                                    }
+                                </td>
+                                <td><LengthInput Value="row.LengthInches" ValueChanged="value => row.SetLength(value)" PreservePrecision="true" /></td>
+                                <td><input aria-label="Per-set quantity" class="form-control member-quantity" type="number" min="1" @bind="row.Quantity" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button id="save-import" type="button" class="btn btn-primary" disabled="@(Included.Count == 0 || Unfinished > 0)" @onclick="Save">
+                Save Drawing Set (@Included.Count @(Included.Count == 1 ? "cut" : "cuts"))
+            </button>
+        </fieldset>
+    }
+}
+
+@code {
+    private BomPreview? preview;
+    private int sheetIndex;
+    private List<ImportRow> rows = [];
+    private List<Material> materials = [];
+    private string drawingNumber = string.Empty, displayName = string.Empty;
+    private string? revision, error;
+    private bool busy, showOtherRows, showAllShapes;
+
+    private BomSheetPreview Sheet => preview!.Sheets[sheetIndex];
+    private List<ImportRow> Included => rows.Where(r => r.Include).ToList();
+    private int OtherRows => rows.Count(r => r.Source.Status == BomRowStatus.NotACut);
+    private int Unfinished => rows.Count(r => r.Include && !r.IsComplete);
+
+    private async Task ReadFile(InputFileChangeEventArgs e)
+    {
+        error = null;
+        preview = null;
+        rows = [];
+        busy = true;
+        try
+        {
+            if (e.File.Size > BomWorkbookReader.MaxFileBytes) throw new BomImportException("The file is larger than 5 MB.");
+            using var content = new MemoryStream();
+            await using (var upload = e.File.OpenReadStream(BomWorkbookReader.MaxFileBytes)) await upload.CopyToAsync(content);
+            var read = await BomImportService.PreviewAsync(e.File.Name, content.ToArray());
+            materials = await MaterialService.GetAllAsync();
+            drawingNumber = displayName = read.DrawingNumber;
+            revision = null;
+            preview = read;
+            ShowSheet(Math.Max(0, read.Sheets.ToList().FindIndex(s => s.Problem == null)));
+        }
+        catch (BomImportException ex) { error = ex.Message; }
+        catch (IOException) { error = "The file could not be uploaded. Try again."; }
+        finally { busy = false; }
+    }
+
+    private void ChangeSheet(ChangeEventArgs e) => ShowSheet(int.Parse((string)e.Value!));
+
+    private void ShowSheet(int index)
+    {
+        sheetIndex = index;
+        rows = Sheet.Rows.Select(r => new ImportRow(r)).ToList();
+    }
+
+    private async Task ReloadMaterials()
+    {
+        materials = await MaterialService.GetAllAsync();
+        foreach (var row in rows.Where(r => materials.All(m => m.Id != r.MaterialId))) row.MaterialId = 0;
+    }
+
+    private IEnumerable<Material> MaterialsFor(ImportRow row) => showAllShapes || row.Source.Shape == null
+        ? materials
+        : materials.Where(m => m.Shape == row.Source.Shape || m.Id == row.MaterialId);
+
+    private Material? Suggestion(ImportRow row) => materials.FirstOrDefault(m => m.Id == row.Source.SuggestedMaterialId);
+
+    private List<ImportRow> SameStockWithoutMaterial(ImportRow row) => row.Source.StockKey == null
+        ? []
+        : rows.Where(r => r.Include && r.MaterialId == 0 && r.Source.StockKey == row.Source.StockKey).ToList();
+
+    private static void CopyMaterial(ImportRow from, List<ImportRow> to) => to.ForEach(r => r.MaterialId = from.MaterialId);
+
+    private async Task Save()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            var set = await PartSetService.CreateAsync(new PartSet
+            {
+                DrawingNumber = drawingNumber, Revision = revision, DisplayName = displayName,
+                Members = Included.Select((row, order) => row.ToMember(order)).ToList()
+            });
+            Navigation.NavigateTo($"part-sets/{set.Id}");
+        }
+        catch (ArgumentException ex) { error = ex.Message; }
+        finally { busy = false; }
+    }
+
+    /// <summary>One BOM row with the operator's corrections.</summary>
+    private sealed class ImportRow(BomPreviewRow source)
+    {
+        public BomPreviewRow Source { get; } = source;
+        public bool Include { get; set; } = source.Include;
+        public string Name { get; set; } = source.Name;
+        public int MaterialId { get; set; } = source.MaterialId ?? 0;
+        public decimal LengthInches { get; private set; } = source.LengthInches ?? 0;
+        public int Quantity { get; set; } = source.Quantity ?? 0;
+
+        public bool IsComplete => !string.IsNullOrWhiteSpace(Name) && MaterialId != 0 && LengthInches > 0 && Quantity > 0;
+
+        /// <summary>Keeps the four decimals the database stores.</summary>
+        public void SetLength(decimal inches) => LengthInches = Math.Round(inches, 4, MidpointRounding.AwayFromZero);
+
+        public PartSetMember ToMember(int order) => new()
+        {
+            Name = Name, SourceItem = Source.SourceItem, SourceFile = Source.SourceFile,
+            MaterialId = MaterialId, LengthInches = LengthInches, Quantity = Quantity, SortOrder = order
+        };
+    }
+}

@@ -1,13 +1,14 @@
 using CutList.Web.Data.Entities;
 using CutList.Web.DTOs;
 using CutList.Web.Services;
+using CutList.Web.Services.BomImport;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CutList.Web.Controllers;
 
 [ApiController]
 [Route("api/part-sets")]
-public class PartSetsController(PartSetService service) : ControllerBase
+public class PartSetsController(PartSetService service, BomImportService bomImport) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<PartSetDto>>> GetAll(string? search = null, bool includeArchived = false) =>
@@ -50,6 +51,17 @@ public class PartSetsController(PartSetService service) : ControllerBase
     {
         try { await service.ArchiveAsync(id); return NoContent(); }
         catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    /// <summary>Reads an .xlsx BOM into rows for review. Saves nothing.</summary>
+    [HttpPost("import-preview")]
+    [RequestSizeLimit(BomWorkbookReader.MaxFileBytes + 64 * 1024)]
+    public async Task<ActionResult<BomPreview>> ImportPreview(IFormFile file)
+    {
+        using var content = new MemoryStream();
+        await file.CopyToAsync(content);
+        try { return Ok(await bomImport.PreviewAsync(file.FileName, content.ToArray())); }
+        catch (BomImportException ex) { return BadRequest(ex.Message); }
     }
 
     private static PartSet ToEntity(SavePartSetDto dto, int id = 0) => new()

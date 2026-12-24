@@ -3,6 +3,7 @@ using CutList.Web.Components;
 using CutList.Web.Controllers;
 using CutList.Web.Data;
 using CutList.Web.Services;
+using CutList.Web.Services.BomImport;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -39,6 +40,7 @@ builder.Services.AddScoped<MaterialService>();
 builder.Services.AddScoped<StockItemService>();
 builder.Services.AddScoped<JobService>();
 builder.Services.AddScoped<PartSetService>();
+builder.Services.AddScoped<BomImportService>();
 builder.Services.AddScoped<OverviewService>();
 builder.Services.AddScoped<CutListPackingService>();
 builder.Services.AddScoped<CatalogService>();
