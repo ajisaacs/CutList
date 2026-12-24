@@ -1,5 +1,16 @@
 # Bundled material-size label correction
 
+## Channel correction (2026-12-23)
+
+The counts and 61-label history below describe the catalog before this correction. 59 of
+the 65 channel rows held pounds per foot as the flange and stock length in feet as the web
+(`6" x 8-3/16" x 1'  8"` was a 20-foot C6 x 8.2), so one channel appeared once per stock
+length. They are now 40 rows named like `C6 x 8.2 lb/ft` or `MC6 x 12 lb/ft`, with the
+published AISC flange width and web thickness and all of that channel's stock lengths. The
+catalog now holds 597 materials and the same 810 stock lengths; no other shape changed.
+A database imported earlier keeps the old rows until it is repaired: importing the corrected
+catalog over it adds the new channels and leaves the wrong ones.
+
 ## Scope and verified catalog facts
 
 This opening section documents the **seed-label correction for fresh/disposable imports**,
@@ -93,7 +104,7 @@ scratch audit projects are removed after verification.
 ## Existing databases: explicit guarded repair (Task 9)
 
 **Do not import the corrected catalog over a database containing old labels to migrate it.**
-`CatalogService` identifies a material by shape plus case-insensitive `Size`; a corrected
+`CatalogService` identifies a material by shape, type and case-insensitive `Size`; a corrected
 label no longer matches the old row. Re-importing can therefore create duplicate materials
 and stock rows instead of renaming the existing IDs. Repeat-import idempotence in an empty
 then corrected database does not prove safety over old or custom names.

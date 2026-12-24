@@ -18,7 +18,7 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
 {
     private static readonly Dictionary<string, int> OriginalGroupCounts = new()
     {
-        ["angles"] = 98, ["channels"] = 65, ["flatBars"] = 177, ["iBeams"] = 71,
+        ["angles"] = 98, ["channels"] = 46, ["flatBars"] = 177, ["iBeams"] = 71,
         ["pipes"] = 30, ["rectangularTubes"] = 70, ["roundBars"] = 30,
         ["roundTubes"] = 16, ["squareBars"] = 11, ["squareTubes"] = 48
     };
@@ -27,7 +27,6 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
     // the reviewed formatter. All other labels and every other JSON field remain in the hash.
     private static readonly Dictionary<string, int[]> ReviewedSizeIndices = new()
     {
-        ["channels"] = [7, 20, 21, 23, 24, 25, 26, 28, 37, 40, 41, 42, 49, 51, 52],
         ["rectangularTubes"] = [0, 1, 2, 4, 5, 6, 7, 8, 11, 13, 18, 21, 22, 26, 33, 36],
         ["roundTubes"] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15],
         ["squareTubes"] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 16, 19, 27]
@@ -59,13 +58,21 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
     }
 
     [Fact]
-    public void Reviewed_generated_channel_labels_use_current_length_rounding()
+    public void Bundled_channels_have_real_flanges_and_webs_and_one_row_per_channel()
     {
         using var catalog = JsonDocument.Parse(File.ReadAllText(SeedPath()));
-        var reviewed = Rows(catalog).Where(row => row.Group == "channels"
-            && ReviewedSizeIndices[row.Group].Contains(row.Index)).ToArray();
-        Assert.Equal(15, reviewed.Length);
-        Assert.All(reviewed, row => Assert.Equal(row.Dimensions.GenerateSizeString(), row.Size));
+        var channels = Rows(catalog).Where(row => row.Group == "channels").ToArray();
+        Assert.All(channels, row =>
+        {
+            var channel = (ChannelDimensions)row.Dimensions;
+            Assert.True(channel.Web < 1m && channel.Web < channel.Flange && channel.Flange < channel.Height, row.Size);
+        });
+        // Structural channels are named by depth and weight, as I-beams are.
+        Assert.Equal(40, channels.Count(row => row.Size.EndsWith(" lb/ft", StringComparison.Ordinal)));
+        var c6 = Assert.Single(channels, row => row.Size == "C6 x 8.2 lb/ft");
+        Assert.Equal((1.92m, 0.2m), (((ChannelDimensions)c6.Dimensions).Flange, ((ChannelDimensions)c6.Dimensions).Web));
+        Assert.Equal(new[] { 240m, 480m, 600m }, c6.Entry.GetProperty("stockItems").EnumerateArray()
+            .Select(stock => stock.GetProperty("lengthInches").GetDecimal()));
     }
 
     [Fact]
@@ -77,14 +84,14 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
         foreach (var group in groups)
             Assert.Equal(OriginalGroupCounts[group.Name], group.Value.GetArrayLength());
         var rows = Rows(catalog);
-        Assert.Equal(616, rows.Length);
+        Assert.Equal(597, rows.Length);
         Assert.Equal(46, rows.Count(row => row.Shape is MaterialShape.RoundTube or MaterialShape.SquareTube
             or MaterialShape.RectangularTube && row.Entry.GetProperty("wall").GetDecimal() % 0.0625m != 0));
         Assert.Equal(rows.Length, rows.Select(row => (row.Shape, row.Size.Trim().ToUpperInvariant())).Distinct().Count());
     }
 
     [Fact]
-    public void Every_field_except_the_61_reviewed_sizes_matches_the_pre_edit_semantic_snapshot()
+    public void Every_field_except_the_46_reviewed_tube_sizes_matches_the_reviewed_snapshot()
     {
         using var catalog = JsonDocument.Parse(File.ReadAllText(SeedPath()));
         using var stream = new MemoryStream();
@@ -120,7 +127,7 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
         }
         // Includes numeric tokens, type/grade/description, stock, legacy supplier/inventory
         // fields, export metadata, property order and array order; not a DTO round-trip.
-        Assert.Equal("76C9EBCF619D83E28F27433D6856F67F8BA0BE00DF864DF9790D79EA96976E73",
+        Assert.Equal("E2B3A0E168F1A81DBDDF01B94B26E0AF6ACADD52642466C92218E1C51EEC7F6A",
             Convert.ToHexString(SHA256.HashData(stream.ToArray())));
     }
 
@@ -204,7 +211,7 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
             Assert.Equal(seed.Entry.GetProperty("type").GetString(), row.Type.ToString());
             Assert.Equal(OptionalString(seed.Entry, "grade"), row.Grade);
             Assert.Equal(OptionalString(seed.Entry, "description"), row.Description);
-            Assert.Equal(seed.Dimensions.GenerateSizeString(), row.Size);
+            Assert.Equal(seed.Size, row.Size);
             Assert.Equal(row.Id, publicByKey[(row.Shape.GetDisplayName(), row.Size)].Id);
             var detail = (await client.GetFromJsonAsync<MaterialDto>($"/api/materials/{row.Id}"))!;
             Assert.Equal(row.Id, detail.Id);
@@ -243,7 +250,7 @@ public sealed class CatalogSizeFormattingTests(SqlServerFixture db, ITestOutputH
         foreach (var seed in expected)
         {
             var row = byKey[(seed.Shape, seed.Size)];
-            Assert.Equal(seed.Dimensions.GenerateSizeString(), row.Size);
+            Assert.Equal(seed.Size, row.Size);
             Assert.Equal(DimensionValues(seed.Dimensions), DimensionValues(row.Dimensions));
             Assert.Equal(OptionalString(seed.Entry, "grade"), OptionalString(row.Entry, "grade"));
             Assert.Equal(OptionalString(seed.Entry, "description"), OptionalString(row.Entry, "description"));

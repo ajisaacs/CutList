@@ -44,7 +44,7 @@ handling is deliberately Linux-only; see [material-size repair](../material-size
    built application, including content types and hashes.
 5. Import `CutList.Web/Data/SeedData/oneals-catalog.json` with `POST /api/catalog/import`.
    Inspect `errors` and `warnings`, not only status 200, then read back materials/stock.
-   The corrected bundled catalog contains 616 materials and 810 stock entries. Repeating
+   The corrected bundled catalog contains 597 materials and 810 stock entries. Repeating
    that same corrected import into this disposable database must create no new rows.
    The previously documented `scripts/ExportData` project is not present.
 6. Create invented jobs, customers and notes through the real API. The job pack endpoint
