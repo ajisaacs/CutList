@@ -147,8 +147,12 @@ All new tools return `success: false` on HTTP failures. Validation explanations 
 
 **No-parser boundary:** this feature has no Excel BOM parser, spreadsheet upload, import preview, file-reader tool or automatic material inference. Source item/file fields are operator-supplied provenance text only; they do not open or parse a file. Reviewed values are entered via MCP (or the existing manual UI/REST workflow). This checkpoint changes no schema and authorizes no production database access, deployment or push.
 
+## Time zone
+
+Times are stored in UTC and shown in the web server's local time. Containers default to UTC, so set `TZ` on the web service (for example `TZ=America/Indiana/Indianapolis`); otherwise job, lock and optimization times are hours off. The printed-at time comes from the browser.
+
 ## Fresh SQL Server deployments
 
 The web host does not migrate or populate the database on startup. Apply EF migrations explicitly before starting it; for an offline SQL Server target, generate an idempotent SQL script with `dotnet ef migrations script --idempotent --project CutList.Web/CutList.Web.csproj --output <private-path>`. The generated file has a UTF-8 BOM; strip it when piping through `sqlcmd` stdin. Historical data-copy migrations defer SQL Server's column binding with `EXEC(N'...')` so the generated script works on a fresh database as well as on replay. Test the script against only the intended fresh database and verify `__EFMigrationsHistory`, schema reads, and an idempotent replay before deploying an app image. Do not apply this script blindly to an existing production database.
 
-The bundled O'Neal catalog is not imported on startup. On a verified empty material catalog, POST `CutList.Web/Data/SeedData/oneals-catalog.json` to `/api/catalog/import`; inspect `errors` and `warnings` even on HTTP 200, then read back `/api/catalog/export`. Never re-import the corrected catalog over legacy labels as a repair: shape/size identity can create duplicate materials. See `docs/material-size-repair.md`. The Barge Compose declaration and its target-specific setup/recovery instructions live in the `docker-barge` repository under `cutlist/`.
+The bundled O'Neal catalog is not imported on startup. On a verified empty material catalog, POST `CutList.Web/Data/SeedData/oneals-catalog.json` to `/api/catalog/import`; inspect `errors` and `warnings` even on HTTP 200, then read back `/api/catalog/export`. Never re-import the corrected catalog over legacy labels as a repair: shape/type/size identity can create duplicate materials. See `docs/material-size-repair.md`. The Barge Compose declaration and its target-specific setup/recovery instructions live in the `docker-barge` repository under `cutlist/`.
