@@ -25,7 +25,7 @@ development/production connection if that fixture fails. When parallel workers s
 checkout, serialize builds with `flock --close -w 180 <scratch-lock> dotnet ...`; without
 `--close`, persistent MSBuild workers can inherit the lock descriptor.
 
-Do not claim WinForms runtime verification from Linux builds. The repair CLI's artifact
+The repair CLI's artifact
 handling is deliberately Linux-only; see [material-size repair](../material-size-repair.md).
 
 ## Isolated browser environment

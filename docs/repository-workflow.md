@@ -33,7 +33,7 @@ Do not re-enable a Gitea-to-GitHub push mirror: it could overwrite GitHub-side c
 
 ## Continuous integration: tests
 
-`.github/workflows/test.yml` runs the full suite on every push (any branch), on pull requests, and on demand: `CutList.Core.Tests`, `CutList.Web.Tests` (Testcontainers starts a disposable SQL Server on the runner's Docker daemon) and the Python source/workflow contract tests. Test projects run individually because the WinForms project cannot build on Linux. TRX results are uploaded as the `test-results` artifact. Opt-in benchmarks stay skipped.
+`.github/workflows/test.yml` runs the full suite on every push (any branch), on pull requests, and on demand: `CutList.Core.Tests`, `CutList.Web.Tests` (Testcontainers starts a disposable SQL Server on the runner's Docker daemon) and the Python source/workflow contract tests. TRX results are uploaded as the `test-results` artifact. Opt-in benchmarks stay skipped.
 
 The publishing workflow calls this workflow as its `test` job, and `build-and-push` `needs: test`, so an image is published only from a commit whose suite passed. Requiring the `test` check on `master` is a GitHub branch-protection setting, not part of the workflow.
 

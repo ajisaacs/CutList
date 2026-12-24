@@ -18,18 +18,17 @@ This file provides shared guidance to coding agents working in this repository.
 
 CutList is a 1D bin packing optimization application that helps users optimize material cutting. It calculates efficient bin packing solutions to minimize waste when cutting stock materials into required parts.
 
-The solution contains four application projects plus test projects:
+The solution contains three application projects plus test projects:
 
 | Project | Framework | Purpose |
 |---------|-----------|---------|
-| **CutList** | .NET 10.0 Windows Forms | Original desktop UI (MVP pattern) |
 | **CutList.Core** | .NET 10.0 Class Library | Domain models and packing algorithms (platform-agnostic) |
 | **CutList.Web** | .NET 10.0 Blazor Server | Web-based UI + REST API, EF Core + SQL Server |
 | **CutList.Mcp** | .NET 10.0 Console (stdio) | MCP server exposing CutList.Web's REST API as tools for Claude |
 | **CutList.Core.Tests** | .NET 10.0 xUnit | Core formatting/packing tests |
 | **CutList.Web.Tests** | .NET 10.0 xUnit + bUnit | Web/REST/MCP/Blazor integration tests against a disposable SQL Server container |
 
-**Key Dependencies**: Math-Expression-Evaluator (input parsing), Newtonsoft.Json (serialization), Entity Framework Core (data access), Bootstrap 5 + Bootstrap Icons (UI), ModelContextProtocol SDK (CutList.Mcp)
+**Key Dependencies**: Entity Framework Core (data access), Bootstrap 5 + Bootstrap Icons (UI), ModelContextProtocol SDK (CutList.Mcp)
 
 ## Build Commands
 
@@ -38,20 +37,18 @@ The solution contains four application projects plus test projects:
 dotnet build CutList.sln
 
 # Build specific projects
-dotnet build CutList/CutList.csproj
 dotnet build CutList.Core/CutList.Core.csproj
 dotnet build CutList.Web/CutList.Web.csproj
 dotnet build CutList.Mcp/CutList.Mcp.csproj
 
 # Run applications
-dotnet run --project CutList/CutList.csproj        # WinForms
 dotnet run --project CutList.Web/CutList.Web.csproj # Blazor + REST API (default http://localhost:5270)
 
 # EF Core migrations (always apply immediately after creating)
 dotnet ef migrations add <Name> --project CutList.Web
 dotnet ef database update --project CutList.Web
 
-# Tests (Linux: build/test projects individually; the WinForms project is Windows-only)
+# Tests
 dotnet test CutList.Core.Tests/CutList.Core.Tests.csproj
 dotnet test CutList.Web.Tests/CutList.Web.Tests.csproj   # needs a Docker daemon
 python3 -B -m unittest discover -s tests -p 'test_*.py'
@@ -95,16 +92,8 @@ CutList.Mcp is an stdio MCP server, not a hosted service. It talks to CutList.We
 - Tube-wall identity: Round Tube, Square Tube, and Rectangular Tube wall names and their opt-in `LengthInput` displays share an exact-decimal-or-fraction formatter. Exact multiples of 1/16 inch retain simplified fractions; other walls retain the full decimal with insignificant trailing zeros trimmed. Never infer gauge numbers, cast through double, or quantize the measurement. Overall dimensions and ordinary inputs keep ordinary length formatting; pipe/schedule naming is unchanged.
 
 **Patterns**:
-- `Result<T>` for standardized error handling (Success/Failure instead of exceptions)
 - `IPackingEngineCatalog` for swappable algorithm implementations (see Packing Engine)
 - Lower priority number = used first in bin selection
-
-### CutList (WinForms) — Desktop UI
-
-- MVP pattern: `MainForm` implements `IMainView`, `MainFormPresenter` orchestrates logic
-- `Document` holds application state
-- `CutListService` bridges UI models to core packing algorithms
-- `DocumentService` handles JSON file persistence
 
 ### CutList.Web (Blazor Server) — Web UI + REST API
 
@@ -279,4 +268,3 @@ Abstract base with TPC (Table Per Concrete type) mapping — each shape gets its
 | `CutList.Web/Components/Pages/Jobs/Edit.razor` | Job editor (tabbed: Details, Parts, Stock, Results) |
 | `CutList.Mcp/ApiClient.cs` | HTTP client the MCP server uses to call CutList.Web's REST API |
 | `CutList.Mcp/Program.cs` | MCP server entrypoint (stdio transport, tool registration) |
-| `CutList/Presenters/MainFormPresenter.cs` | WinForms business logic orchestrator |

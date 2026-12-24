@@ -1,6 +1,6 @@
 # CutList
 
-CutList optimizes one-dimensional material cutting to reduce waste when turning stock lengths into required parts. It includes a Blazor web application, a Windows desktop application, a shared packing library, and an MCP server for AI-assisted workflows.
+CutList optimizes one-dimensional material cutting to reduce waste when turning stock lengths into required parts. It includes a Blazor web application, a shared packing library, and an MCP server for AI-assisted workflows.
 
 [Screenshots](#screenshots) · [Quick start](#run-the-web-application) · [Docker](#docker) · [REST API and MCP](#rest-api-and-mcp)
 
@@ -36,7 +36,6 @@ Review a saved three-bar plan with named cuts, kerf-aware stock usage, and remai
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build from source.
 - SQL Server for the web application, with a dedicated database and credentials allowed to apply its schema migrations.
 - Entity Framework Core CLI tools, version 10.x, for database setup.
-- Windows to run the Windows Forms desktop application. The web application, core library, and MCP server can run on other .NET-supported platforms.
 - Docker only if you choose the container option.
 
 ## Run the web application
@@ -91,17 +90,6 @@ Open [http://localhost:5270](http://localhost:5270). This command explicitly sel
 4. On the job's **Stock** tab, choose catalog stock or custom lengths, quantities, and priorities. Lower priority numbers are used first; a quantity of `-1` means unlimited stock.
 5. Optimize the job, review the **Results** tab, and print the cut list. Lock the job when you want to preserve the plan; unlock it to make further edits.
 
-## Windows desktop application
-
-The original Windows Forms application uses the shared packing library and saves documents as JSON files. It does not require the web application's SQL Server database.
-
-Run these commands on Windows from the repository root:
-
-```powershell
-dotnet build CutList/CutList.csproj
-dotnet run --project CutList/CutList.csproj
-```
-
 ## Docker
 
 Public web application images are available from GitHub Container Registry:
@@ -141,24 +129,20 @@ The MCP server provides tools for managing jobs, materials, and stock, and for o
 
 ## Build and test
 
-From the repository root, build the cross-platform applications and run the test suites:
+From the repository root, build the solution and run the test suites:
 
 ```bash
-dotnet build CutList.Web/CutList.Web.csproj
-dotnet build CutList.Mcp/CutList.Mcp.csproj
+dotnet build CutList.sln
 dotnet test CutList.Core.Tests/CutList.Core.Tests.csproj
 dotnet test CutList.Web.Tests/CutList.Web.Tests.csproj
 ```
 
 `CutList.Web.Tests` starts a disposable SQL Server container, so it requires a running Docker daemon.
 
-On Windows, build the full solution with `dotnet build CutList.sln`. Building the individual cross-platform projects avoids the Windows Forms target on Linux and macOS.
-
 ## Project layout
 
 | Directory | Purpose |
 | --- | --- |
-| `CutList/` | Windows Forms desktop application |
 | `CutList.Core/` | Shared domain models, unit formatting, and packing algorithms |
 | `CutList.Web/` | Blazor UI, REST API, SQL Server data access, and migrations |
 | `CutList.Mcp/` | Stdio MCP integration for the web API |
