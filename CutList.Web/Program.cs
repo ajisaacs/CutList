@@ -41,7 +41,6 @@ builder.Services.AddScoped<JobService>();
 builder.Services.AddScoped<PartSetService>();
 builder.Services.AddScoped<OverviewService>();
 builder.Services.AddScoped<CutListPackingService>();
-builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CatalogService>();
 
 var app = builder.Build();

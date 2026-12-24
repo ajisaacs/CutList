@@ -2,8 +2,7 @@
 
 Use this recipe before publishing job-editor or printed-report screenshots. It does not
 replace the automated regressions, authorize production label repair, or deploy the app.
-Do not use the unused `CutListReport.razor` as an alternate report renderer: Results and
-its print stylesheet are the report under test.
+Results and its print stylesheet are the report under test.
 
 ## Automated gate
 

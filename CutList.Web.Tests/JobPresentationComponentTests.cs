@@ -33,7 +33,6 @@ public sealed class JobPresentationComponentTests : IAsyncLifetime
         _ctx.Services.AddScoped<PartSetService>();
         _ctx.Services.AddScoped<MaterialService>();
         _ctx.Services.AddScoped<CutListPackingService>();
-        _ctx.Services.AddScoped<ReportService>();
     }
 
     public async Task DisposeAsync() => await _ctx.DisposeAsync();

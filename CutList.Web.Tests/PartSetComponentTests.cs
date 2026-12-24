@@ -29,7 +29,6 @@ public sealed class PartSetComponentTests(SqlServerFixture db) : IAsyncLifetime
         ctx.Services.AddScoped<PartSetService>();
         ctx.Services.AddScoped<MaterialService>();
         ctx.Services.AddScoped<CutListPackingService>();
-        ctx.Services.AddScoped<ReportService>();
     }
     public async Task DisposeAsync() { db.Factory.SaveGate.Reset(); await ctx.DisposeAsync(); }
     private PartSetService Library => ctx.Services.GetRequiredService<PartSetService>();
