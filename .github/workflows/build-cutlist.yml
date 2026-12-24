@@ -14,6 +14,8 @@ on:
       - ".dockerignore"
       - ".github/workflows/build-cutlist.yml"
       - "tests/test_ghcr_workflow.py"
+      - "tools/scan-image.sh"
+      - ".trivyignore"
   workflow_dispatch: {}
 
 permissions:
@@ -60,6 +62,9 @@ jobs:
             --label org.opencontainers.image.source=https://github.com/ajisaacs/CutList \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:latest" .
+
+      - name: Scan image for known vulnerabilities
+        run: tools/scan-image.sh "$IMAGE:$GITHUB_SHA"
 
       - name: Log in to GHCR
         env:

@@ -71,7 +71,9 @@ The legacy `.gitea/workflows/build-cutlist.yml` is retained as a historical refe
 
 `CutList.Web` directly references `Microsoft.OpenApi` 2.7.5, the first patched 2.x release for [GHSA-v5pm-xwqc-g5wc](https://github.com/advisories/GHSA-v5pm-xwqc-g5wc), overriding Swashbuckle 10.1.3's vulnerable 2.4.1 transitive dependency without changing its major-version API. Keep this override until the parent package's dependency floor is patched. Verify upgrades with `dotnet list CutList.Web/CutList.Web.csproj package --vulnerable --include-transitive` and an isolated Development-mode Swagger document smoke test; Production must continue to keep Swagger disabled.
 
-Next hardening: consider image vulnerability scanning. A clean NuGet audit does not cover base-image OS packages.
+### Vulnerability scanning
+
+`tools/scan-image.sh IMAGE` scans a local image, OS packages included, with a pinned Trivy. The publishing workflow runs it before uploading, and `.github/workflows/scan-image.yml` runs it on `latest` every Monday. Both fail on high or critical findings that have a fix, and when the scan itself cannot run. Usually the fix is a package update or a rebuild (`gh workflow run build-cutlist.yml`), which pulls the current base image. To accept a finding, add its id and the reason to `.trivyignore`.
 
 ## Reusable drawing-set library (checkpoint 1)
 

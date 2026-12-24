@@ -43,6 +43,19 @@ class GhcrWorkflowTests(unittest.TestCase):
         self.assertIn('docker manifest inspect "$IMAGE:latest"', source)
         self.assertIn('cmp "$RUNNER_TEMP/cutlist-sha.json" "$RUNNER_TEMP/cutlist-latest.json"', source)
 
+    def test_scans_the_image_before_uploading_and_weekly(self) -> None:
+        source = WORKFLOW.read_text()
+        scan = 'tools/scan-image.sh "$IMAGE:$GITHUB_SHA"'
+        self.assertLess(source.index("docker build"), source.index(scan))
+        self.assertLess(source.index(scan), source.index("docker push"))
+        script = (REPO_ROOT / "tools/scan-image.sh").read_text()
+        self.assertRegex(script, r"aquasec/trivy:[\d.]+@sha256:[0-9a-f]{64}")
+        self.assertIn("--severity HIGH,CRITICAL --ignore-unfixed", script)
+        self.assertIn("--exit-code 1", script)
+        weekly = (REPO_ROOT / ".github/workflows/scan-image.yml").read_text()
+        self.assertIn("schedule:", weekly)
+        self.assertIn("tools/scan-image.sh ghcr.io/ajisaacs/cutlist:latest", weekly)
+
     def test_anonymous_pulls_happen_only_after_logging_out(self) -> None:
         source = WORKFLOW.read_text()
         self.assertLess(source.index('docker logout ghcr.io'), source.index('docker pull "$IMAGE:$GITHUB_SHA"'))
